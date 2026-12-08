@@ -678,10 +678,10 @@ const makeSidebar = (labels, shape = 'old') => {
   root.appendChild(footArea)
   return { root, nav, layer }
 }
-const runFooterEffect = (sidebar, storedOrder, collapsedCount, iconSize, grid = false) => {
+const runFooterEffect = (sidebar, storedOrder, collapsedCount, iconSize, grid = false, collapsedRows = 0) => {
   store.set('dsh.sidebar-panel-collapse', 'expanded') // start expanded so one click collapses
   store.set(prefsKey, JSON.stringify({
-    grid, columns: 3, collapsedCount, collapsedRows: 0, order: storedOrder,
+    grid, columns: 3, collapsedCount, collapsedRows, order: storedOrder,
     iconSize: iconSize ?? 'md',
   }))
   effects.length = 0 // only what this render captures
@@ -748,6 +748,34 @@ for (const shape of ['old', 'new']) {
     }),
     ['插件', '市场'],
     `grid mode mirrors the label into the native title (${shape})`,
+  )
+
+  // Collapsed must always look collapsed: when the keep budget already covers
+  // every entry (list `collapsedCount` or grid `collapsedRows × columns`), there
+  // is nothing to hide, so hiding only the excess would leave the list untouched
+  // and the toggle looking dead. The whole column hides instead.
+  const domCover = makeSidebar(['插件', '市场', '日程'], shape)
+  runFooterEffect(domCover, [], 5)
+  assert.strictEqual(
+    domCover.nav.style.display,
+    'none',
+    `list keep budget covering the list hides it all (${shape})`,
+  )
+  const domGridCover = makeSidebar(['插件', '市场', '日程'], shape)
+  runFooterEffect(domGridCover, [], 0, 'md', true, 3)
+  assert.strictEqual(
+    domGridCover.nav.style.display,
+    'none',
+    `grid keep budget covering the list hides it all (${shape})`,
+  )
+  // A budget smaller than the list still keeps the partial view.
+  const domGridPartial = makeSidebar(['a', 'b', 'c', 'd', 'e', 'f', 'g'], shape)
+  runFooterEffect(domGridPartial, [], 0, 'md', true, 2)
+  assert.strictEqual(domGridPartial.nav.style.display, '', `grid partial keeps the list visible (${shape})`)
+  assert.strictEqual(
+    domGridPartial.nav.children.filter((cell) => cell.hasAttribute('data-spc-hidden')).length,
+    1,
+    `grid partial hides only the excess row (${shape})`,
   )
 }
 

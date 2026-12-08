@@ -826,7 +826,12 @@ nav.dsh-spc-size-lg :is(button,[role=button],[data-spc-adopted]) svg{width:24px 
         : wide && prefs.grid
           ? prefs.collapsedRows * prefs.columns
           : prefs.collapsedCount
-      nav.style.display = limit === 0 ? 'none' : ''
+      // 收起时如果「保留额度」已经盖住整张列表，就没有被收起的那部分可显示，
+      // 只藏超额等于什么都不藏 —— 开关点下去文字变了、列表一动不动（grid 下
+      // 收起时显示行数 ≥ 实际行数时就是这样）。这种情况整列收起；额度小于
+      // 列表时照旧只藏超出的入口。
+      const coversAll = limit !== Infinity && limit >= nav.children.length
+      nav.style.display = limit === 0 || coversAll ? 'none' : ''
       // One entry per direct child of the nav: in the old sidebar that child
       // is the row button itself, since v0.2.2-rc.2 DSH wraps every panel row
       // in a cell — and the cell is what has to disappear, otherwise the grid

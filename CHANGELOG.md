@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 0.4.2 (2026-12-08)
+
+### Fixed / 修复
+
+- **Collapsing in grid mode could look like a no-op** — while collapsed the list keeps `collapsedRows × columns` entries in grid mode (`collapsedCount` in list mode). When that budget already covered every entry — e.g. grid on, 3 icons per row, 「收起时显示行数」 = 2, and exactly six panels — there was nothing left to hide, so the toggle changed its label while the panel column stayed exactly as it was; on a desktop profile with such a preference that read as "collapse does not work". The collapsed state now hides the whole column when the keep budget covers the list, and still shows the partial rows when the budget is smaller than the list. List mode gets the same guard. / **grid 模式下收起可能看起来没反应** —— 收起时列表会保留 `collapsedRows × columns` 个入口（列表模式是 `collapsedCount`）。当这个额度已经盖住全部入口时（例如网格每行 3 个、「收起时显示行数」= 2、正好 6 个面板），就没有可收起的部分，开关只换文字、面板列一动不动；在带这种偏好的 desktop profile 上就像是「收起坏了」。现在保留额度盖住整张列表时整列隐藏，额度小于列表时照旧只保留前几行；列表模式同样加了这道保护。
+
 ## 0.4.1 (2026-11-26)
 
 ### Fixed / 修复
