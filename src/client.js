@@ -1232,25 +1232,28 @@ nav.dsh-spc-size-lg :is(button,[role=button],[data-spc-adopted]) svg{width:24px 
       }
 
       /**
-       * 星号：插在项目名**旁边**，紧挨着名字。
+       * 星号：插在项目名**旁边**，紧挨着名字、与名字同一行。
        *
-       * 宿主的项目行（v0.2.2-rc.3 实际跑的形态）：
-       * `<div class="bw-row bw-container-row" data-row-key="ws-<id>">`
-       * `  <span class="bw-chevron"/><span class="bw-row-icon"/>`
-       * `  <span class="bw-row-label" title="名字">名字</span>`
-       * `  <span class="bw-row-actions"/></div>`
+       * 宿主的项目行（v0.2.3-alpha.4 实际跑的形态，Rows.tsx + Rows.module.css）：
+       * `<div class="<hash> projectRow" data-row-key="workspace:<id>">`
+       * `  <span class="slot folder"/><span class="slot chevron"/>`
+       * `  <span class="projectText"><span class="title">名字</span></span>`
+       * `  <span class="rowActions"/></div>`
        *
-       * 标签（`.bw-row-label`）是 `flex:1 1 0%` 的块，里面带
-       * `overflow:hidden + ellipsis`。所以：
-       *  - 星**不能插进标签里** —— 名字长了会连着星一起被裁掉；
-       *  - 星**不能插在行尾** —— 标签的 `flex:1` 会把它挤到整行最右。
+       * 名字外面还包着一层 `.projectText`：`flex:1` 且 **`flex-direction:column`**，
+       * 名字是它唯一的子元素。星号插在名字之后就会变成这一列的第二个子项 ——
+       * 名字一行、星号另起一行（2026-12-10 用户报的「星号掉到名字下面」就是它）。
+       * 所以：
+       *  - 星**不能只插在名字之后** —— 竖排文本块里会掉到第二行；
+       *  - 星**不能插在行尾** —— 文本块的 `flex:1` 会把它挤到整行最右。
        *
-       * 做法：星插成标签的**后继兄弟**，并把标签改成 `flex:0 1 auto`（只占内容
-       * 宽度、可以被压缩）。名字短时星紧跟其后；名字长时标签先压缩出省略号，
-       * 星仍然露在外面。
+       * 做法：名字的父块是行本身以外的包装时，把包装改成横排（`flex:1` 不动，
+       * 它仍然占满行、悬停动作区仍在行尾）；名字缩到内容宽度（`flex:0 1 auto`，
+       * 长名字自己出省略号），星号插在名字之后。于是名字短时星紧跟其后，名字长
+       * 时名字先压缩、星仍然露着。
        *
-       * 标签怎么认：不靠类名（构建期会变），而是**文本与整行相同的最深那个元素**
-       * —— 图标槽、箭头槽、动作区里的文字都跟整行对不上。
+       * 标签怎么认：不靠类名（构建期会变），而是**行里文字非空、且自己不含子元素
+       * 的第一个元素** —— 图标槽、箭头槽、动作区里的文字都跟整行对不上。
        * @param {Element} row 项目行。
        * @param {boolean} wanted 是否要显示星号。
        */
@@ -1263,7 +1266,14 @@ nav.dsh-spc-size-lg :is(button,[role=button],[data-spc-adopted]) svg{width:24px 
         if (existing !== null) return
         const label = labelOf(row)
         if (label === null) return
-        // 标签只占内容宽度，可以被压缩出省略号 —— 星号才有位置留在旁边。
+        const block = label.parentElement
+        // 名字外面那层包装（宿主的竖排文本块）改成横排，星号才不会掉到下一行。
+        if (block !== null && block !== row) {
+          block.style.display = 'flex'
+          block.style.flexDirection = 'row'
+          block.style.alignItems = 'center'
+        }
+        // 名字只占内容宽度，可以被压缩出省略号 —— 星号才有位置留在旁边。
         label.style.flex = '0 1 auto'
         label.after(starNode())
       }

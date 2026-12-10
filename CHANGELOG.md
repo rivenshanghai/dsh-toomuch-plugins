@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 0.4.3 (2026-12-10)
+
+### Fixed / 修复
+
+- **The favorite star dropped below the project name** — the host now wraps a project row's title in a flex column (`<span class="projectText"><span class="title">名字</span></span>`), and the star was inserted right after the inner title. Inside a column that made it the block's second item, so the row looked two lines tall: name on top, star underneath. The star is still inserted after the title, but the wrapping block is switched to a row (it keeps its `flex:1`, so the hover actions stay at the row's right edge) and the title shrinks to its content width — short names keep the star right next to them, long ones still ellipsize while the star stays visible. The layout test now rebuilds the current host row (column wrapper) and asserts the star shares the name's line, which fails on the old code. / **收藏的星号掉到项目名下面** —— 宿主现在把项目名包进竖排的 flex 列（`<span class="projectText"><span class="title">名字</span></span>`），星号原来插在内层名字之后，在列里就成了第二个子项，于是一行变成两行：名字在上、星号在下。现在星号仍插在名字之后，但外面那层包装改成横排（`flex:1` 不动，悬停动作区仍在行尾），名字缩到内容宽度 —— 名字短时星紧跟其后，名字长时名字出省略号、星仍然露着。布局测试改成复刻当前宿主的结构（竖排包装），并断言星号与名字同一行；旧代码在这条断言下会失败。
+
 ## 0.4.2 (2026-12-08)
 
 ### Fixed / 修复
