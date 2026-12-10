@@ -33,14 +33,13 @@ if (chrome === undefined || playwright === undefined) {
 
 const { chromium } = await import(playwright)
 
-/** 宿主的项目行（rc.3 的 Rows.tsx + Rows.module.css 的关键规则）。 */
+/** 宿主的项目行（v0.2.3-alpha.4 的 Rows.tsx 结构 + Rows.module.css 的关键规则）。 */
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"></head><body>
 <div id="row" class="projectRow" data-row-key="workspace:11111111-2222-3333-4444-555555555555" role="treeitem" aria-expanded="false">
-  <span class="bw-chevron"><span class="bw-arrow"></span></span>
-  <span class="bw-row-icon bw-folder-cell"></span>
-  <span class="bw-row-label" title="my-project">my-project</span>
-  <span class="bw-row-count">3</span>
-  <span class="bw-row-actions"></span>
+  <span class="slot folder"></span>
+  <span class="slot chevron"></span>
+  <span class="projectText"><span class="title" title="my-project">my-project</span></span>
+  <span class="rowActions"></span>
 </div>
 <script>window.__ModuleLoader__={load:(m)=>{window.__mod=m}}</script>
 </body></html>`
@@ -62,28 +61,35 @@ await page.addScriptTag({ path: clientSource })
 
 const result = await page.evaluate(async () => {
   const row = document.querySelector('#row')
-  // 宿主项目行的布局（rc.3 Rows.module.css）
+  // 宿主项目行的布局（v0.2.3-alpha.4 Rows.module.css）
   row.style.display = 'flex'
   row.style.alignItems = 'center'
   row.style.gap = '8px'
   row.style.height = '32px'
+  row.style.padding = '0 8px'
+  row.style.boxSizing = 'border-box'
   for (const slot of row.querySelectorAll('.slot')) {
     slot.style.flex = 'none'
     slot.style.width = '16px'
     slot.style.height = '20px'
     slot.style.display = 'inline-flex'
   }
-  const title = row.querySelector('.bw-row-label')
+  // 名字外面那层：flex:1 + 竖排 —— 星号掉到第二行就是被它挤的。
+  const text = row.querySelector('.projectText')
+  text.style.flex = '1'
+  text.style.minWidth = '0'
+  text.style.display = 'flex'
+  text.style.flexDirection = 'column'
+  text.style.gap = '2px'
+  const title = row.querySelector('.projectText .title')
   title.style.minWidth = '0'
   title.style.overflow = 'hidden'
   title.style.textOverflow = 'ellipsis'
   title.style.whiteSpace = 'nowrap'
   title.style.fontSize = '14px'
   title.style.lineHeight = '20px'
-  title.style.flex = '1 1 0%'
-  row.querySelector('.bw-row-count').style.flex = 'none'
-  row.querySelector('.bw-row-actions').style.flex = 'none'
-  row.querySelector('.bw-row-actions').style.display = 'none'
+  row.querySelector('.rowActions').style.flex = 'none'
+  row.querySelector('.rowActions').style.display = 'none'
 
   const style = document.createElement('style')
   style.textContent = '.dsh-spc-star{align-items:center;color:#e8a33d;display:inline-flex;flex:none;}'
@@ -139,6 +145,9 @@ const result = await page.evaluate(async () => {
     starFound: star !== null,
     // 星号紧跟名字（几像素内），不是被 flex:1 挤到行尾
     gapAfterTitle: starRect ? Math.round(starRect.x - (titleRect.x + titleRect.width)) : null,
+    // 星号与名字同一行，不是掉到名字下面另起一行
+    sameLine: starRect !== null
+      && Math.abs((starRect.y + starRect.height / 2) - (titleRect.y + titleRect.height / 2)) <= 3,
     insideRow: starRect ? starRect.x + starRect.width <= rowRect.x + rowRect.width + 1 : false,
     color: star === null ? null : getComputedStyle(star).color,
   }
@@ -158,8 +167,8 @@ const result = await page.evaluate(async () => {
   const fresh = document.createElement('div')
   fresh.className = row.className
   fresh.setAttribute('data-row-key', row.getAttribute('data-row-key'))
-  fresh.innerHTML = '<span class="bw-chevron"></span><span class="bw-row-icon"></span>'
-    + '<span class="bw-row-label" title="my-project">my-project</span>'
+  fresh.innerHTML = '<span class="slot folder"></span><span class="slot chevron"></span>'
+    + '<span class="projectText"><span class="title" title="my-project">my-project</span></span>'
   row.replaceWith(fresh)
   // 在文档里数：旧行已经脱离文档了，在旧行上数会一直看到那颗星。
   const rightAfterRebuild = document.querySelectorAll('[data-spc-star]').length
@@ -175,6 +184,9 @@ const problems = []
 if (!result.placed.starFound) problems.push('星号没有画出来')
 if (result.placed.gapAfterTitle !== null && result.placed.gapAfterTitle > 8) {
   problems.push(`星号离名字太远（${result.placed.gapAfterTitle}px，应紧跟名字）`)
+}
+if (result.placed.starFound && !result.placed.sameLine) {
+  problems.push('星号不在名字同一行（掉到了名字下面）')
 }
 if (!result.placed.insideRow) problems.push('星号越出了行的边界')
 if (!result.longName.ellipsis) problems.push('长名字没有省略号')
